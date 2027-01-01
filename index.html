@@ -51,7 +51,7 @@ section:not([hidden]){animation:in .35s ease-out}
 <h2>Aaj ye khatam karo</h2><div id="cur"></div>
 <h2>Aaj revise karo</h2><div id="rev"></div>
 <h2>Daily speed (pages)</h2><div class="card"><div class="ch" id="cPg"></div><small>Khatam aur revise kiye subjects ke master index wale pages.</small></div>
-<h2>Aaj kya padha?</h2><div class="card"><textarea id="note" rows="2" placeholder="Jaise: OBGY – PPH, APH"></textarea><button class="big" id="addNote">Likh lo</button><div id="notes"></div></div>
+<h2>Aaj kya padha?</h2><div class="card"><textarea id="note" rows="2" placeholder="Subject ka naam likho, wo complete mark hoga. Jaise: Surgery"></textarea><button class="big" id="addNote">Likh lo</button><small id="hit"></small><button class="full" id="unmark" hidden>Galti se mark hua? Wapas lo</button><div id="notes"></div></div>
 </section>
 <section id="p2" hidden><h2>Sitting timer</h2><div class="card"><div id="clock">00:00:00</div><button class="big" id="tm">Start</button><button class="full" id="cancel" hidden>Chalu timer cancel karo</button></div>
 <h2>Sittings</h2><div class="card"><input type="date" id="day"><div class="ch" id="cSit"></div><div id="list"></div><small>Sitting jodo: start time aur minutes</small><div class="row"><input type="time" id="at"><input type="number" inputmode="numeric" id="min" placeholder="Minutes"><button id="addSit">Jodo</button></div><button class="full" id="undo" hidden>Pichla badlav wapas lo</button></div>
@@ -73,6 +73,9 @@ section:not([hidden]){animation:in .35s ease-out}
 <script>
 const S='PSM|OBGY|Surgery|CVS|Respiratory|GI & HB|Rheumatology|Hematology|Neurology|Renal & Electrolytes|Endocrinology|General Pathology|Immunology|General Pharmacology|Physiology|Dermatology|Radiology|Psychiatry|Orthopedics|Anaesthesia|ENT|Ophthalmology|FMT|Biochemistry|Microbiology|Anatomy|Pediatrics'.split('|');
 const PG=[6,7,10,6,5,4,3,6,6,4,4,3,3,4,3,5,6,4,6,3,4,4,4,4,7,6,5];
+const ORDER=[21,20,15,26,19,16,18,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,17,22,23,24,25];
+const KEY='psm|community med(icine)?;obg(y|yn)?|obs|obstetrics|gyna?e?(c|cology)?;surgery;cvs|cardio(logy)?;resp(i|iratory)?;gi|git|gi ?[&_] ?hb;rheum(a|atology)?;h(a)?emat(o|ology)?;neuro(logy)?;renal|electrolytes?|nephro(logy)?;endo(crine|crinology)?;(general|gen) path(o|ology)?;immuno(logy)?;(general|gen) pharma(cology)?;physio(logy)?;derm(a|at|atology)?|skin;radio(logy)?;psych(iatry)?;ortho(pa?edics)?;ana?esth?(a?esia)?;ent;ophthal(mo|mology)?|ophtha;fmt|forensic;biochem(istry)?;micro(bio|biology)?;anat(omy)?;p(a)?ed(s|ia|iatrics)'.split(';').map(k=>new RegExp('\\b('+k+')\\b','i'));
+let before=null;
 const integ=i=>i>=3&&i<=14;
 const MAP={Medicine:[3,4,5,6,7,8,9,10],Pathology:[11,7],Pharmacology:[13],Orthopaedics:[18],Anesthesia:[19],Obstetrics:[1],Gynaecology:[1],'Forensic Medicine':[22],'Community Medicine':[0],Paediatrics:[26]};
 const $=id=>document.getElementById(id);
@@ -86,7 +89,7 @@ function save(){render();const copy=JSON.stringify(st);try{localStorage.setItem(
 function fill(){
  st.cur=st.cur.filter(i=>!st.done[i]);
  if(st.cur.length)return;
- const left=S.map((_,i)=>i).filter(i=>!st.done[i]).sort((a,b)=>st.weak.includes(b)-st.weak.includes(a));
+ const left=ORDER.filter(i=>!st.done[i]).sort((a,b)=>st.weak.includes(b)-st.weak.includes(a));
  if(!left.length)return;
  st.cur=[left[0]];
  if(integ(left[0])){const two=left.slice(1).find(integ);if(two!=null)st.cur.push(two)}
@@ -101,7 +104,7 @@ function render(){
  $('cur').replaceChildren(...st.cur.map(i=>card(i,'now'+(st.weak.includes(i)?' weak':''),'Master index me '+PG[i]+' pages','Khatam ho gaya',()=>{st.done[i]={on:today(),next:add(today(),7),r:0};pages(i);save();party(S[i]+' khatam! Shabaash')})));
  if(!st.cur.length)$('cur').append(el('div','Saare subjects khatam. Ab sirf revision.','card'));
  const due=Object.keys(st.done).filter(i=>st.done[i].next<=t).sort((a,b)=>st.weak.includes(+b)-st.weak.includes(+a));
- $('rev').replaceChildren(...due.map(i=>card(+i,st.weak.includes(+i)?'weak':'',(st.weak.includes(+i)?'Weak subject. ':'')+'Due '+nice(st.done[i].next),'Revise ho gaya',()=>{const d=st.done[i];d.r++;d.next=add(today(),gap(+i));pages(+i);save();party('Revision done!')})));
+ $('rev').replaceChildren(...due.map(i=>card(+i,st.weak.includes(+i)?'weak':'',(st.weak.includes(+i)?'Weak subject. ':'')+'Due '+nice(st.done[i].next),'Revise ho gaya',()=>{const d=st.done[i];d.r++;d.last=today();d.next=add(today(),gap(+i));pages(+i);save();party('Revision done!')})));
  if(!due.length){const nx=Object.values(st.done).map(d=>d.next).sort()[0];$('rev').append(el('div',nx?'Aaj kuch nahi. Agla revision '+nice(nx)+'.':'Pehla subject khatam karo, revision apne aap lagega.','card'))}
  $('notes').replaceChildren(...st.notes.slice(-6).reverse().map(x=>{const d=el('div');d.append(el('small',nice(x.d)),el('div',x.t));return d}));
  const g=st.gt[st.gt.length-1],nextGT=add(g?g.d:st.start,g?7:6);
@@ -109,7 +112,7 @@ function render(){
  if(g){const box=el('div');g.s.slice().sort((a,b)=>a[1]-b[1]).forEach(([k,v])=>{const r=el('div',null,'bar'),f=el('i');f.style.width=Math.max(0,Math.min(100,v))+'%';r.append(f);box.append(el('small',k+' '+v+'%'),r)});$('gtDue').append(box)}
  stats();
  $('rsBox').hidden=n<S.length;
- $('all').replaceChildren(...S.map((s,i)=>{const b=el('button',s,'chip'+(st.done[i]?' d':'')+(st.weak.includes(i)?' w':''));b.onclick=()=>{if(!st.done[i]){st.cur=[i];save();document.querySelector('[data-t="p1"]').click();scrollTo(0,0)}};return b}));
+ $('all').replaceChildren(...ORDER.map(i=>{const s=S[i];const b=el('button',s,'chip'+(st.done[i]?' d':'')+(st.weak.includes(i)?' w':''));b.onclick=()=>{if(!st.done[i]){st.cur=[i];save();document.querySelector('[data-t="p1"]').click();scrollTo(0,0)}};return b}));
 }
 let tt;
 function party(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000);
@@ -149,7 +152,12 @@ $('mAdd').onclick=()=>mcq(false);$('mSet').onclick=()=>mcq(true);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-pressed',x===b);$(x.dataset.t).hidden=x!==b});stats()});
 let sure=0;
 $('rs').onclick=()=>{if(Date.now()-sure>5000){sure=Date.now();$('rs').textContent='Pakka? Dobara dabao';setTimeout(()=>$('rs').textContent='Naya round shuru karo',5000);return}sure=0;st.done={};st.cur=[];$('rs').textContent='Naya round shuru karo';save();party('Naya round shuru!')};
-$('addNote').onclick=()=>{const v=$('note').value.trim();if(v){st.notes.push({d:today(),t:v.slice(0,300)});st.notes=st.notes.slice(-200);$('note').value='';save()}};
+$('addNote').onclick=()=>{const v=$('note').value.trim();if(v){st.notes.push({d:today(),t:v.slice(0,300)});st.notes=st.notes.slice(-200);$('note').value='';
+ const hit=ORDER.filter(i=>KEY[i].test(v));before=hit.length?JSON.stringify([st.done,st.pg,st.cur]):null;
+ hit.forEach(i=>{const d=st.done[i];if(d&&(d.on===today()||d.last===today()))return;
+  if(d){d.r++;d.next=add(today(),gap(i));d.last=today()}else st.done[i]={on:today(),next:add(today(),7),r:0};pages(i)});
+ save();$('unmark').hidden=!before;$('hit').textContent=hit.length?'Mark hua: '+hit.map(i=>S[i]).join(', '):'';if(hit.length)party(hit.map(i=>S[i]).join(', ')+' done!')}};
+$('unmark').onclick=()=>{if(!before)return;[st.done,st.pg,st.cur]=JSON.parse(before);before=null;$('unmark').hidden=true;$('hit').textContent='Wapas le liya.';save()};
 const find=name=>{const k=name.trim().toLowerCase();const m=Object.keys(MAP).find(x=>x.toLowerCase()===k);if(m)return MAP[m];const i=S.findIndex(x=>x.toLowerCase()===k);return i<0?[]:[i]};
 $('saveGT').onclick=()=>{
  const rows=[],bad=[];$('scores').value.split('\n').filter(x=>x.trim()).forEach(l=>{const m=l.match(/^(.*?)[\s:=-]+(-?\d+(?:\.\d+)?)\s*%?\s*$/);m&&find(m[1]).length&&+m[2]<=100?rows.push([m[1].trim(),+m[2]]):bad.push(l)});
@@ -180,6 +188,7 @@ $('pics').onchange=async e=>{
  if(ref){const raw=ref;ref={set:v=>raw.set({...v,gt:JSON.stringify(v.gt)})}}
  if(!Object.keys(st.pg).length)Object.entries(st.done).forEach(([i,d])=>st.pg[d.on]=(st.pg[d.on]||0)+PG[i]);
  if(!ai)$('pics').closest('label').hidden=true;
+ if(st.v!==2){st.v=2;st.cur=[]}
  $('app').hidden=false;render();
 })();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
